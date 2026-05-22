@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="start"
     android:orientation="horizontal"
-    android:padding="8dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="2dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/ivSender"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="14dp"
         android:scaleType="centerCrop"
         android:src="@mipmap/ic_launcher"
-        app:shapeAppearanceOverlay="@style/CircleImageView"
-        xmlns:app="http://schemas.android.com/apk/res-auto" />
+        app:shapeAppearanceOverlay="@style/CircleImageView" />
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -26,31 +29,35 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Sender"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textSize="11sp"
+            android:textColor="@color/text_grey"
+            android:layout_marginStart="4dp"
+            android:layout_marginBottom="2dp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_message_received"
             android:orientation="vertical"
-            android:padding="8dp"
-            android:maxWidth="280dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="10dp"
+            android:maxWidth="260dp">
 
             <TextView
                 android:id="@+id/tvMessage"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Received message"
-                android:textColor="@android:color/black"
-                android:textSize="16sp" />
+                android:textColor="@color/text_black"
+                android:textSize="15sp" />
 
             <ImageView
                 android:id="@+id/ivImage"
-                android:layout_width="200dp"
-                android:layout_height="200dp"
+                android:layout_width="220dp"
+                android:layout_height="220dp"
                 android:visibility="gone"
-                android:scaleType="centerCrop"/>
+                android:scaleType="centerCrop"
+                android:layout_marginTop="4dp"/>
         </LinearLayout>
 
         <TextView
@@ -58,7 +65,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="10:30 AM"
-            android:textSize="10sp" />
+            android:textSize="10sp"
+            android:textColor="@color/text_grey"
+            android:layout_marginTop="2dp"
+            android:layout_marginStart="4dp" />
     </LinearLayout>
 
 </LinearLayout>

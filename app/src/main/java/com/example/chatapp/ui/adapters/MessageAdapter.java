@@ -19,17 +19,20 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private String senderId;
 
     public MessageAdapter(List<Message> messages, String currentUserId) {
-        this.messages = messages;
+        this.messages = messages != null ? messages : new java.util.ArrayList<>();
         this.senderId = currentUserId;
     }
 
     public void addMessage(Message message) {
+        if (messages == null) {
+            messages = new java.util.ArrayList<>();
+        }
         messages.add(message);
         notifyItemInserted(messages.size() - 1);
     }
 
     public void setMessages(List<Message> messages) {
-        this.messages = messages;
+        this.messages = messages != null ? messages : new java.util.ArrayList<>();
         notifyDataSetChanged();
     }
 
@@ -69,7 +72,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     @Override
     public int getItemCount() {
-        return messages.size();
+        return messages != null ? messages.size() : 0;
     }
 
     class SentViewHolder extends RecyclerView.ViewHolder {

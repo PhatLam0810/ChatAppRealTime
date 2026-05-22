@@ -1,6 +1,7 @@
 package com.example.chatapp.ui.adapters;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -21,13 +22,13 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
     }
 
     public RoomAdapter(List<Room> rooms, String currentUserId, OnRoomClickListener listener) {
-        this.rooms = rooms;
+        this.rooms = rooms != null ? rooms : new java.util.ArrayList<>();
         this.currentUserId = currentUserId;
         this.listener = listener;
     }
 
     public void updateRooms(List<Room> newRooms) {
-        this.rooms = newRooms;
+        this.rooms = newRooms != null ? newRooms : new java.util.ArrayList<>();
         notifyDataSetChanged();
     }
 
@@ -46,7 +47,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
 
     @Override
     public int getItemCount() {
-        return rooms.size();
+        return rooms != null ? rooms.size() : 0;
     }
 
     class RoomViewHolder extends RecyclerView.ViewHolder {
@@ -59,37 +60,72 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
 
         public void bind(Room room) {
             String displayName = room.getName();
-            if (displayName == null || displayName.isEmpty()) {
-                // For 1-to-1 chat, find the other participant
-                if (room.getMembers() != null) {
-                    for (User member : room.getMembers()) {
-                        if (!member.getId().equals(currentUserId)) {
-                            displayName = member.getName();
-                            break;
-                        }
+            boolean isOnline = false;
+
+            // Tìm đối phương trong list members (cho chat 1-1)
+            User otherUser = null;
+            if (room.getMembers() != null) {
+                for (User member : room.getMembers()) {
+                    if (!member.getId().equals(currentUserId)) {
+                        otherUser = member;
+                        break;
                     }
                 }
             }
-            if (displayName == null) displayName = "Unnamed Room";
+
+            if (displayName == null || displayName.isEmpty()) {
+                if (otherUser != null) {
+                    displayName = otherUser.getName();
+                    isOnline = otherUser.isOnline();
+                }
+            } else if (!room.isGroup() && otherUser != null) {
+                isOnline = otherUser.isOnline();
+            }
+
+            binding.tvRoomName.setText(displayName != null ? displayName : "Unnamed Room");
+            binding.tvMemberCount.setText(room.getParticipantCount() + " members");
+            binding.tvMemberCount.setVisibility(room.isGroup() ? View.VISIBLE : View.GONE);
             
-            binding.tvRoomName.setText(displayName);
+            // Hiển thị chấm xanh nếu là chat 1-1 và đối phương online
+            if (!room.isGroup() && isOnline) {
+                binding.viewOnlineStatus.setVisibility(View.VISIBLE);
+            } else {
+                binding.viewOnlineStatus.setVisibility(View.GONE);
+            }
+
+            if (room.getUnreadCount() > 0) {
+                binding.tvUnreadCount.setVisibility(View.VISIBLE);
+                binding.tvUnreadCount.setText(String.valueOf(room.getUnreadCount()));
+            } else {
+                binding.tvUnreadCount.setVisibility(View.GONE);
+            }
             
             if (room.getLastMessage() != null) {
                 String prefix = "";
-                if (room.getLastMessage().getSenderName() != null) {
+                if (room.isGroup() && room.getLastMessage().getSenderName() != null) {
                     prefix = room.getLastMessage().getSenderName() + ": ";
                 }
                 binding.tvLastMessage.setText(prefix + room.getLastMessage().getContent());
-                // TODO: Format date correctly
                 binding.tvTime.setText(room.getLastMessage().getCreatedAt());
             } else {
-                binding.tvLastMessage.setText("No messages yet");
+                // Nếu không có tin nhắn, hiển thị trạng thái online/offline cho chat 1-1
+                if (!room.isGroup() && otherUser != null) {
+                    binding.tvLastMessage.setText(otherUser.isOnline() ? "Active now" : "Offline");
+                } else {
+                    binding.tvLastMessage.setText("No messages yet");
+                }
                 binding.tvTime.setText("");
             }
 
+            String avatarUrl = room.getAvatar();
+            if ((avatarUrl == null || avatarUrl.isEmpty()) && otherUser != null) {
+                avatarUrl = otherUser.getAvatar();
+            }
+
             Glide.with(itemView.getContext())
-                    .load(room.getAvatar())
+                    .load(avatarUrl)
                     .placeholder(R.mipmap.ic_launcher)
+                    .circleCrop()
                     .into(binding.ivRoom);
 
             itemView.setOnClickListener(v -> listener.onRoomClick(room));

@@ -62,6 +62,23 @@ public class ChatActivity extends AppCompatActivity {
         binding.btnSend.setOnClickListener(v -> sendMessage());
         binding.btnAttach.setOnClickListener(v -> pickImageLauncher.launch("image/*"));
 
+        binding.etMessage.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (s.length() > 0) {
+                    ChatService.getInstance().typing(roomId, currentUserId, StorageService.getInstance(ChatActivity.this).getUserName());
+                } else {
+                    ChatService.getInstance().stopTyping(roomId, currentUserId);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {}
+        });
+
         setupSignalR();
         fetchMessages();
     }
@@ -116,25 +133,54 @@ public class ChatActivity extends AppCompatActivity {
             });
         }, Message.class);
 
+        ChatService.getInstance().getHubConnection().on("UserTyping", (roomId, userId, username) -> {
+            if (this.roomId.equals(roomId) && !userId.equals(StorageService.getInstance(this).getUserId())) {
+                runOnUiThread(() -> {
+                    getSupportActionBar().setSubtitle(username + " is typing...");
+                });
+            }
+        }, String.class, String.class, String.class);
+
+        ChatService.getInstance().getHubConnection().on("StopTyping", (roomId, userId) -> {
+            if (this.roomId.equals(roomId)) {
+                runOnUiThread(() -> {
+                    getSupportActionBar().setSubtitle(null);
+                });
+            }
+        }, String.class, String.class);
+
+        ChatService.getInstance().getHubConnection().on("Error", (message) -> {
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Error: " + message, Toast.LENGTH_SHORT).show();
+            });
+        }, String.class);
+
         ChatService.getInstance().joinRoom(roomId);
     }
 
     private void fetchMessages() {
-        RetrofitClient.getApiService(this).getMessages(roomId).enqueue(new Callback<List<Message>>() {
+        if (roomId == null || roomId.isEmpty()) {
+            Toast.makeText(this, "Room ID is missing", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        RetrofitClient.getApiService(this).getMessages(roomId, 0, 50).enqueue(new Callback<MessageListResponse>() {
             @Override
-            public void onResponse(Call<List<Message>> call, Response<List<Message>> response) {
+            public void onResponse(Call<MessageListResponse> call, Response<MessageListResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    List<Message> messages = response.body();
+                    List<Message> messages = response.body().getMessages();
                     adapter.setMessages(messages);
                     if (adapter.getItemCount() > 0) {
                         binding.rvMessages.scrollToPosition(adapter.getItemCount() - 1);
                     }
+                } else {
+                    Toast.makeText(ChatActivity.this, "Failed to load messages: " + response.code(), Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
-            public void onFailure(Call<List<Message>> call, Throwable t) {
-                Toast.makeText(ChatActivity.this, "Failed to load messages", Toast.LENGTH_SHORT).show();
+            public void onFailure(Call<MessageListResponse> call, Throwable t) {
+                Toast.makeText(ChatActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -146,6 +192,14 @@ public class ChatActivity extends AppCompatActivity {
         String senderId = StorageService.getInstance(this).getUserId();
         ChatService.getInstance().sendMessage(roomId, senderId, content, "Text");
         binding.etMessage.setText("");
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (roomId != null) {
+            ChatService.getInstance().leaveRoomGroup(roomId);
+        }
     }
 
     @Override

@@ -1,16 +1,21 @@
 package com.example.chatapp.models;
 
+import com.google.gson.annotations.SerializedName;
 import java.util.List;
 
 public class Message {
+    @SerializedName("messageId")
     private String id;
+    
     private String roomId;
     private String senderId;
     private User sender;
     private String content;
     private String type; // "Text", "Image", "File"
     private String createdAt;
-    private String senderName; // Added for Room list compatibility
+    private String senderName;
+    private boolean isReadByCurrentUser;
+    private boolean isRead;
     private List<MessageReadState> readBy;
 
     // Getters and Setters
@@ -30,6 +35,10 @@ public class Message {
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     public String getSenderName() { return senderName; }
     public void setSenderName(String senderName) { this.senderName = senderName; }
+    public boolean isReadByCurrentUser() { return isReadByCurrentUser; }
+    public void setReadByCurrentUser(boolean readByCurrentUser) { isReadByCurrentUser = readByCurrentUser; }
+    public boolean isRead() { return isRead; }
+    public void setRead(boolean read) { isRead = read; }
     public List<MessageReadState> getReadBy() { return readBy; }
     public void setReadBy(List<MessageReadState> readBy) { this.readBy = readBy; }
 }

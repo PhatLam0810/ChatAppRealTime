@@ -28,7 +28,7 @@ public class RoomViewModel extends ViewModel {
         isLoading.setValue(true);
 
         RetrofitClient.getApiService(context)
-                .getAllRooms()
+                .getMyChats(0, 50)
                 .enqueue(new Callback<RoomListResponse>() {
 
                     @Override

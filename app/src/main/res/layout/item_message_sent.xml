@@ -4,30 +4,33 @@
     android:layout_height="wrap_content"
     android:gravity="end"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="2dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_message_sent"
         android:orientation="vertical"
-        android:padding="8dp"
-        android:maxWidth="280dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        android:maxWidth="260dp">
 
         <TextView
             android:id="@+id/tvMessage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Sent message"
-            android:textColor="@android:color/white"
-            android:textSize="16sp" />
+            android:textColor="@color/white"
+            android:textSize="15sp" />
 
         <ImageView
             android:id="@+id/ivImage"
-            android:layout_width="200dp"
-            android:layout_height="200dp"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
             android:visibility="gone"
-            android:scaleType="centerCrop"/>
+            android:scaleType="centerCrop"
+            android:layout_marginTop="4dp"/>
     </LinearLayout>
 
     <TextView
@@ -35,6 +38,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="10:30 AM"
-        android:textSize="10sp" />
+        android:textSize="10sp"
+        android:textColor="@color/text_grey"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="4dp" />
 
 </LinearLayout>

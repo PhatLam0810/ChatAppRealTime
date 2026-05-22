@@ -58,9 +58,6 @@ public class LoginActivity extends AppCompatActivity {
                     User user = loginResponse.getUser();
                     String token = loginResponse.getToken();
 
-                    android.util.Log.d("LOGIN_DEBUG", "User ID: " + user.getId());
-                    android.util.Log.d("LOGIN_DEBUG", "Token: " + token);
-
                     StorageService storage = StorageService.getInstance(LoginActivity.this);
                     storage.saveToken(token);
                     storage.saveUserId(user.getId());

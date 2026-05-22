@@ -3,7 +3,7 @@ package com.example.chatapp.models;
 import com.google.gson.annotations.SerializedName;
 
 public class User {
-    @SerializedName("id")
+    @SerializedName(value = "id", alternate = {"userId"})
     private String id;
     
     @SerializedName("username")
@@ -11,13 +11,12 @@ public class User {
     
     private String email;
     private String avatar;
-    
-    @SerializedName("isOnline")
     private boolean isOnline;
-    
     private String lastSeen;
     private String createdAt;
     private String token;
+    
+    private String roomId; // null if no chat yet
 
     // Getters and Setters
     public String getId() { return id; }
@@ -36,4 +35,6 @@ public class User {
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
+    public String getRoomId() { return roomId; }
+    public void setRoomId(String roomId) { this.roomId = roomId; }
 }

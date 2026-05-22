@@ -11,6 +11,7 @@ public class Room {
     private boolean isGroup;
     private int participantCount;
     private boolean isUserMember;
+    private int unreadCount;
     private Message lastMessage;
     private List<User> members;
 
@@ -31,6 +32,8 @@ public class Room {
     public void setParticipantCount(int participantCount) { this.participantCount = participantCount; }
     public boolean isUserMember() { return isUserMember; }
     public void setUserMember(boolean userMember) { isUserMember = userMember; }
+    public int getUnreadCount() { return unreadCount; }
+    public void setUnreadCount(int unreadCount) { this.unreadCount = unreadCount; }
     public Message getLastMessage() { return lastMessage; }
     public void setLastMessage(Message lastMessage) { this.lastMessage = lastMessage; }
     public List<User> getMembers() { return members; }

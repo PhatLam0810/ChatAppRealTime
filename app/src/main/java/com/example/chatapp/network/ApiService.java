@@ -36,14 +36,14 @@ public interface ApiService {
     @PUT("/api/user/update")
     Call<Map<String, Object>> updateProfile(@Body Map<String, String> body);
 
-    @POST("/api/room/create")
-    Call<Room> createRoom(@Body Map<String, Object> body);
+    @POST("/api/room/create-or-get")
+    Call<Room> createOrGetRoom(@Body Map<String, String> body);
 
-    @GET("/api/room/my-rooms")
-    Call<RoomListResponse> getRooms();
+    @GET("/api/room/my-chats")
+    Call<RoomListResponse> getMyChats(@Query("skip") int skip, @Query("take") int take);
 
-    @GET("/api/room/all")
-    Call<RoomListResponse> getAllRooms();
+    @GET("/api/room/users-to-chat")
+    Call<UserListResponse> getUsersToChat(@Query("skip") int skip, @Query("take") int take);
 
     @GET("/api/room/{roomId}")
     Call<Room> getRoom(@Path("roomId") String roomId);
@@ -51,11 +51,8 @@ public interface ApiService {
     @DELETE("/api/room/{roomId}")
     Call<Map<String, String>> deleteRoom(@Path("roomId") String roomId);
 
-    @POST("/api/room/{roomId}/add-members")
-    Call<Map<String, Object>> addMembers(@Path("roomId") String roomId, @Body Map<String, List<String>> body);
-
     @GET("/api/room/{roomId}/messages")
-    Call<List<Message>> getMessages(@Path("roomId") String roomId);
+    Call<MessageListResponse> getMessages(@Path("roomId") String roomId, @Query("skip") int skip, @Query("take") int take);
 
     @POST("/api/message/{messageId}/mark-read")
     Call<MessageReadState> markRead(@Path("messageId") String messageId);

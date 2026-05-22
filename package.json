@@ -1,0 +1,17 @@
+{
+  "name": "chatapp",
+  "version": "1.0.0",
+  "description": "Real-time Chat Application",
+  "scripts": {
+    "android:dev": "bash android-dev.sh",
+    "android:watch": "bash android-watch.sh",
+    "android:emulator-only": "C:\\Users\\PC\\AppData\\Local\\Android\\Sdk\\emulator\\emulator.exe -avd ChatApp_Emulator",
+    "android:create-emulator": "C:\\Users\\PC\\AppData\\Local\\Android\\Sdk\\cmdline-tools\\latest\\bin\\avdmanager.bat create avd -n ChatApp_Emulator -k system-images;android;35;google_apis_playstore;x86_64 -d Nexus_6",
+    "android:list-emulators": "C:\\Users\\PC\\AppData\\Local\\Android\\Sdk\\cmdline-tools\\latest\\bin\\avdmanager.bat list avd",
+    "android:build": "gradlew.bat build",
+    "android:install": "gradlew.bat installDebug"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
