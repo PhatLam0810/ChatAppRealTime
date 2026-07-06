@@ -84,6 +84,18 @@ public class ChatActivity extends AppCompatActivity {
         fetchMessages();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ChatService.getInstance().setActiveRoomId(roomId);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ChatService.getInstance().setActiveRoomId(null);
+    }
+
     private void uploadImage(Uri uri) {
         if (uri == null) return;
         try {

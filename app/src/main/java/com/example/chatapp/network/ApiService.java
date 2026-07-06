@@ -60,4 +60,29 @@ public interface ApiService {
     @Multipart
     @POST("/api/upload/image")
     Call<Map<String, String>> uploadImage(@Part MultipartBody.Part file);
+
+    // Notification APIs
+    @GET("/api/notification")
+    Call<NotificationListResponse> getNotifications(@Query("skip") int skip, @Query("take") int take);
+
+    @GET("/api/notification/unread-count")
+    Call<NotificationUnreadCountResponse> getUnreadCount();
+
+    @POST("/api/notification/{notificationId}/read")
+    Call<Map<String, String>> markNotificationRead(@Path("notificationId") String id);
+
+    @POST("/api/notification/read-all")
+    Call<Map<String, String>> markAllNotificationsRead();
+
+    @DELETE("/api/notification/{notificationId}")
+    Call<Map<String, String>> deleteNotification(@Path("notificationId") String id);
+
+    @POST("/api/notification/register-device")
+    Call<Map<String, String>> registerDevice(@Body Map<String, Object> body);
+
+    @POST("/api/notification/deactivate-device")
+    Call<Map<String, String>> deactivateDevice(@Body Map<String, String> body);
+
+    @POST("/api/user/fcm-token")
+    Call<Void> updateFCMToken(@Body Map<String, String> body);
 }

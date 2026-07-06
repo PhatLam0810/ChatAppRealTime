@@ -12,6 +12,7 @@ public class StorageService {
     private static final String KEY_TOKEN = "jwt_token";
     private static final String KEY_USER_ID = "id";
     private static final String KEY_USER_NAME = "user_name";
+    private static final String KEY_FCM_TOKEN = "fcm_token";
 
     private static StorageService instance;
     private SharedPreferences sharedPreferences;
@@ -64,6 +65,14 @@ public class StorageService {
 
     public String getUserName() {
         return sharedPreferences.getString(KEY_USER_NAME, null);
+    }
+
+    public void saveFCMToken(String token) {
+        sharedPreferences.edit().putString(KEY_FCM_TOKEN, token).apply();
+    }
+
+    public String getFCMToken() {
+        return sharedPreferences.getString(KEY_FCM_TOKEN, null);
     }
 
     public boolean isLoggedIn() {

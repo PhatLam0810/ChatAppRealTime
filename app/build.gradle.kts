@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -44,6 +45,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.livedata)
     implementation(libs.androidx.activity)
     
+    // Firebase
+    implementation(libs.firebase.messaging)
+
     // Networking
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)

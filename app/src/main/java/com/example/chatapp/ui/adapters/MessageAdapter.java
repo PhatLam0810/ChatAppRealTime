@@ -9,8 +9,12 @@ import com.bumptech.glide.Glide;
 import com.example.chatapp.databinding.ItemMessageReceivedBinding;
 import com.example.chatapp.databinding.ItemMessageSentBinding;
 import com.example.chatapp.models.Message;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.TimeZone;
 
 public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final int TYPE_SENT = 1;
@@ -39,13 +43,36 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     @Override
     public int getItemViewType(int position) {
-        // Theo yêu cầu của bạn: 
-        // Nếu là tôi (senderId khớp với currentUserId) -> bên TRÁI (RECEIVED layout)
-        // Nếu là người khác -> bên PHẢI (SENT layout)
+        // Nếu là tôi (senderId khớp với currentUserId) -> bên PHẢI (SENT layout)
+        // Nếu là người khác -> bên TRÁI (RECEIVED layout)
         if (Objects.equals(messages.get(position).getSenderId(), senderId)) {
-            return TYPE_RECEIVED;
-        } else {
             return TYPE_SENT;
+        } else {
+            return TYPE_RECEIVED;
+        }
+    }
+
+    private String formatTime(String dateStr) {
+        if (dateStr == null || dateStr.isEmpty()) return "";
+        try {
+            // Hỗ trợ nhiều định dạng ISO 8601 phổ biến
+            String pattern = dateStr.contains(".") ? "yyyy-MM-dd'T'HH:mm:ss.SSS" : "yyyy-MM-dd'T'HH:mm:ss";
+            if (dateStr.endsWith("Z")) {
+                pattern += "'Z'";
+            }
+            
+            SimpleDateFormat sdf = new SimpleDateFormat(pattern, Locale.getDefault());
+            sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+            Date date = sdf.parse(dateStr);
+            
+            SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
+            timeFmt.setTimeZone(TimeZone.getDefault());
+            return timeFmt.format(date);
+        } catch (Exception e) {
+            if (dateStr.length() >= 16) {
+                return dateStr.substring(11, 16);
+            }
+            return dateStr;
         }
     }
 
@@ -95,7 +122,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 binding.ivImage.setVisibility(View.GONE);
                 binding.tvMessage.setText(message.getContent());
             }
-            binding.tvTime.setText(message.getCreatedAt());
+            binding.tvTime.setText(formatTime(message.getCreatedAt()));
         }
     }
 
@@ -119,7 +146,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 binding.ivImage.setVisibility(View.GONE);
                 binding.tvMessage.setText(message.getContent());
             }
-            binding.tvTime.setText(message.getCreatedAt());
+            binding.tvTime.setText(formatTime(message.getCreatedAt()));
 
             if (message.getSender() != null) {
                 Glide.with(itemView.getContext()).load(message.getSender().getAvatar()).circleCrop().into(binding.ivSender);

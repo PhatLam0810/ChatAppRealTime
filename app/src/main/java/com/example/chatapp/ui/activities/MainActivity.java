@@ -2,6 +2,7 @@ package com.example.chatapp.ui.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Toast;
@@ -23,14 +24,33 @@ import retrofit2.Response;
 
 import com.example.chatapp.network.RoomListResponse;
 import com.example.chatapp.network.UserListResponse;
+import com.example.chatapp.network.NotificationListResponse;
+import com.example.chatapp.network.NotificationUnreadCountResponse;
 import com.example.chatapp.ui.adapters.RoomAdapter;
 import com.example.chatapp.network.ChatService;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.example.chatapp.models.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.os.Build;
+import android.widget.TextView;
+import androidx.core.app.NotificationCompat;
+import com.google.firebase.messaging.FirebaseMessaging;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import java.util.Objects;
 
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private RoomAdapter adapter;
+    private TextView tvBadge;
+    private int unreadNotifications = 0;
+    private static final String CHANNEL_ID = "chat_notifications";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,8 +84,132 @@ public class MainActivity extends AppCompatActivity {
         // Connect SignalR
         ChatService.getInstance().connect(storage.getUserId(), storage.getToken());
         setupStatusListener();
+        setupNotificationListener();
+        createNotificationChannel();
 
         fetchRooms();
+        fetchNotifications();
+        requestNotificationPermission();
+        updateFCMToken();
+    }
+
+    private void updateFCMToken() {
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+            if (!task.isSuccessful()) {
+                Log.w("FCM", "Fetching FCM registration token failed", task.getException());
+                return;
+            }
+
+            String token = task.getResult();
+            StorageService.getInstance(this).saveFCMToken(token);
+            
+            Map<String, Object> body = new java.util.HashMap<>();
+            body.put("deviceToken", token);
+            body.put("platform", "Android");
+            body.put("deviceName", android.os.Build.MODEL);
+            body.put("appVersion", "1.0.0");
+            
+            RetrofitClient.getApiService(this).registerDevice(body).enqueue(new Callback<Map<String, String>>() {
+                @Override
+                public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                    if (response.isSuccessful()) {
+                        Log.d("FCM", "Device token registered on server");
+                    }
+                }
+
+                @Override
+                public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                    Log.e("FCM", "Failed to register device token", t);
+                }
+            });
+        });
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID,
+                    "Chat Notifications",
+                    NotificationManager.IMPORTANCE_HIGH
+            );
+            channel.setDescription("Notifications for new messages");
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) {
+                manager.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    private void setupNotificationListener() {
+        ChatService.getInstance().getHubConnection().on("NewNotification", (notification) -> {
+            runOnUiThread(() -> {
+                // Nếu không ở trong chính phòng chat đó thì mới báo
+                if (!Objects.equals(notification.getRoomId(), ChatService.getInstance().getActiveRoomId())) {
+                    unreadNotifications++;
+                    updateBadge();
+                    showSystemNotification(notification);
+                }
+            });
+        }, Notification.class);
+    }
+
+    private void showSystemNotification(Notification notification) {
+        Intent intent = new Intent(this, ChatActivity.class);
+        intent.putExtra("roomId", notification.getRoomId());
+        intent.putExtra("roomName", notification.getTitle());
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                this, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notifications)
+                .setContentTitle(notification.getTitle())
+                .setContentText(notification.getContent())
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent);
+
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.notify((int) System.currentTimeMillis(), builder.build());
+        }
+    }
+
+    private void fetchNotifications() {
+        RetrofitClient.getApiService(this).getUnreadCount().enqueue(new Callback<NotificationUnreadCountResponse>() {
+            @Override
+            public void onResponse(Call<NotificationUnreadCountResponse> call, Response<NotificationUnreadCountResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    unreadNotifications = response.body().getUnreadCount();
+                    updateBadge();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<NotificationUnreadCountResponse> call, Throwable t) {}
+        });
+    }
+
+    private void updateBadge() {
+        if (tvBadge != null) {
+            if (unreadNotifications > 0) {
+                tvBadge.setText(String.valueOf(unreadNotifications));
+                tvBadge.setVisibility(android.view.View.VISIBLE);
+            } else {
+                tvBadge.setVisibility(android.view.View.GONE);
+            }
+        }
     }
 
     private void setupStatusListener() {
@@ -75,6 +219,12 @@ public class MainActivity extends AppCompatActivity {
                 fetchRooms();
             });
         }, String.class, Boolean.class, String.class);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fetchNotifications();
     }
 
     private void onRoomClick(Room room) {
@@ -196,6 +346,17 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
+        
+        MenuItem notificationItem = menu.findItem(R.id.action_notification);
+        if (notificationItem != null) {
+            android.view.View actionView = notificationItem.getActionView();
+            tvBadge = actionView.findViewById(R.id.tvBadge);
+            actionView.setOnClickListener(v -> {
+                startActivity(new Intent(this, NotificationActivity.class));
+            });
+            updateBadge();
+        }
+
         return true;
     }
 
@@ -205,11 +366,26 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, ProfileActivity.class));
             return true;
         } else if (item.getItemId() == R.id.action_logout) {
-            StorageService.getInstance(this).clear();
-            startActivity(new Intent(this, LoginActivity.class));
-            finish();
+            logout();
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void logout() {
+        String token = StorageService.getInstance(this).getFCMToken();
+        if (token != null) {
+            Map<String, String> body = new java.util.HashMap<>();
+            body.put("deviceToken", token);
+            RetrofitClient.getApiService(this).deactivateDevice(body).enqueue(new Callback<Map<String, String>>() {
+                @Override
+                public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {}
+                @Override
+                public void onFailure(Call<Map<String, String>> call, Throwable t) {}
+            });
+        }
+        StorageService.getInstance(this).clear();
+        startActivity(new Intent(this, LoginActivity.class));
+        finish();
     }
 }
