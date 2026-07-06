@@ -7,6 +7,7 @@ import com.example.chatapp.models.Message;
 import com.example.chatapp.network.ChatService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class ChatViewModel extends ViewModel {
     private MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
@@ -21,9 +22,13 @@ public class ChatViewModel extends ViewModel {
     }
 
     public void initSignalR(String roomId) {
+        if (ChatService.getInstance().getHubConnection() == null) {
+            return;
+        }
+
         ChatService.getInstance().getHubConnection().on("ReceiveMessage", (message) -> {
             List<Message> currentMessages = messages.getValue();
-            if (currentMessages != null && message.getRoomId().equals(roomId)) {
+            if (currentMessages != null && Objects.equals(message.getRoomId(), roomId)) {
                 currentMessages.add(message);
                 messages.postValue(currentMessages);
             }

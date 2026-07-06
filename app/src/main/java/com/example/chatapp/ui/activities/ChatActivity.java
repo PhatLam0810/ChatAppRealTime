@@ -28,6 +28,7 @@ import okhttp3.RequestBody;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.Objects;
 
 public class ChatActivity extends AppCompatActivity {
     private ActivityChatBinding binding;
@@ -124,9 +125,14 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void setupSignalR() {
+        if (ChatService.getInstance().getHubConnection() == null) {
+            Log.e("SIGNALR", "HubConnection is null. Make sure connect() was called.");
+            return;
+        }
+
         ChatService.getInstance().getHubConnection().on("ReceiveMessage", (message) -> {
             runOnUiThread(() -> {
-                if (message.getRoomId().equals(roomId)) {
+                if (Objects.equals(message.getRoomId(), roomId)) {
                     adapter.addMessage(message);
                     binding.rvMessages.smoothScrollToPosition(adapter.getItemCount() - 1);
                 }

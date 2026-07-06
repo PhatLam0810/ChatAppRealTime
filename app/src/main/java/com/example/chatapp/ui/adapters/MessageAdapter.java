@@ -10,6 +10,7 @@ import com.example.chatapp.databinding.ItemMessageReceivedBinding;
 import com.example.chatapp.databinding.ItemMessageSentBinding;
 import com.example.chatapp.models.Message;
 import java.util.List;
+import java.util.Objects;
 
 public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final int TYPE_SENT = 1;
@@ -41,10 +42,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         // Theo yêu cầu của bạn: 
         // Nếu là tôi (senderId khớp với currentUserId) -> bên TRÁI (RECEIVED layout)
         // Nếu là người khác -> bên PHẢI (SENT layout)
-        if (messages.get(position).getSenderId().equals(senderId)) {
-            return TYPE_SENT;
-        } else {
+        if (Objects.equals(messages.get(position).getSenderId(), senderId)) {
             return TYPE_RECEIVED;
+        } else {
+            return TYPE_SENT;
         }
     }
 
